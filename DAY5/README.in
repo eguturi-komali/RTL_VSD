@@ -1,0 +1,26 @@
+1. Incomplete if Statements (incomp_if.v & incomp_if2.v)
+What happens: In a combinational always @(*) block, if an if statement does not have a matching else branch (or a default assignment before the if), the output is not defined for all input conditions.
+
+Hardware impact: Because the output must hold its previous value when the if condition is false, the synthesis tool infers an unintended D-latch (sky130_fd_sc_hd__dlxtp_1) instead of pure combinational logic.
+
+Fix: Always include a complete else branch or assign a default value to the output at the top of the always block.
+
+2. case Statements & Overlapping Case Mismatch
+Incomplete case (incomp_case.v): If a case statement does not cover all possible input combinations and lacks a default branch, the output retains its previous value for uncovered cases, inferring a latch.
+
+Complete case (comp_case.v): Adding a default branch ensures every input combination is defined, resulting in latch-free combinational logic.
+
+Partial Assignment (partial_case_assign.v): Even with a default branch, if a case block drives multiple outputs and one output is not assigned in every single branch, a latch is still inferred for that specific output.
+
+Overlapping case (bad_case.v): If two case items can match the same input simultaneously (e.g., using casez or overlapping patterns):
+
+RTL Simulation evaluates items top-to-bottom and executes only the first matching branch.
+
+Synthesis may optimize them in parallel, leading to a synthesis–simulation mismatch between RTL and Gate-Level Simulation (GLS).
+
+3. for Loops & for generate (mux_generate.v, demux_case.v, demux_generate.v, rca.v)
+for loops in always blocks: Used to describe repetitive combinational logic compactly (such as multiplexers or demultiplexers). During synthesis, the loop is unrolled into parallel hardware gates—it does not create sequential iterations like in software.
+
+generate (genvar + for): Used outside always blocks to instantiate multiple copies of a module or hardware block structurally.
+
+Example (rca.v): A 4-bit or N-bit Ripple Carry Adder uses a generate loop to instantiate multiple 1-bit Full Adders (fa.v) and connect the carry-out of each stage to the carry-in of the next.
